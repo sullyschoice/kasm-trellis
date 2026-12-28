@@ -7,7 +7,9 @@ ARG BASE_TAG=1.19.0-rolling-daily
 FROM nvidia/cuda:12.8.1-devel-ubuntu24.04 AS builder
 COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /usr/local/bin/uv
 COPY ./src/trellis/build /build
-RUN bash /build/build_trellis.sh
+# GPU generations to compile for, e.g. "8.9" for only the RTX 40 series. Empty means all supported.
+ARG CUDA_ARCHS=
+RUN CUDA_ARCHS="${CUDA_ARCHS}" bash /build/build_trellis.sh
 
 # ---- Kasm image ----
 FROM kasmweb/core-ubuntu-noble:${BASE_TAG}

@@ -14,7 +14,7 @@ NVDIFFREC_COMMIT=b296927cc7fd01c2ac1087c8065c4d7248f72da4
 UTILS3D_COMMIT=9a4eb15e4021b67b12c460c7057d642626897ec8
 
 # RTX 30, 40 and 50 series and their workstation/datacenter equivalents
-export TORCH_CUDA_ARCH_LIST="8.0;8.6;8.9;9.0;12.0"
+export TORCH_CUDA_ARCH_LIST="${CUDA_ARCHS:-8.0;8.6;8.9;9.0;12.0}"
 export CUDA_HOME=/usr/local/cuda
 export LIBRARY_PATH=$CUDA_HOME/lib64/stubs
 export MAX_JOBS=${MAX_JOBS:-4}
@@ -49,8 +49,10 @@ fetch https://github.com/JeffreyXiang/nvdiffrec.git $NVDIFFREC_COMMIT nvdiffrec
 fetch https://github.com/JeffreyXiang/CuMesh.git $CUMESH_COMMIT CuMesh
 fetch https://github.com/JeffreyXiang/FlexGEMM.git $FLEXGEMM_COMMIT FlexGEMM
 cp -r /opt/trellis/TRELLIS.2/o-voxel o-voxel
+# --no-deps: o-voxel would otherwise fetch and compile CuMesh again, unpinned
+uv pip install plyfile
 for ext in nvdiffrast nvdiffrec CuMesh FlexGEMM o-voxel; do
-    uv pip install --no-build-isolation ./$ext
+    uv pip install --no-build-isolation --no-deps ./$ext
 done
 
 # Licenses that have to accompany the compiled components
@@ -60,6 +62,15 @@ cp nvdiffrast/LICENSE.txt /opt/trellis/licenses/nvdiffrast.txt
 cp nvdiffrec/LICENSE.txt /opt/trellis/licenses/nvdiffrec.txt
 cp CuMesh/LICENSE /opt/trellis/licenses/CuMesh.txt
 cp FlexGEMM/LICENSE /opt/trellis/licenses/FlexGEMM.txt
+
+# Fails the build if anything the app imports is missing or built against another PyTorch.
+# nvdiffrec needs the NVIDIA driver to load, so it can only be checked with a GPU.
+cd /opt/trellis/TRELLIS.2
+python - <<'PY'
+import torch, flash_attn, nvdiffrast.torch, cumesh, flex_gemm, o_voxel, kornia, timm
+from transformers import DINOv3ViTModel
+print("Imports OK with PyTorch", torch.__version__)
+PY
 
 rm -rf /opt/trellis/TRELLIS.2/.git
 mkdir -p /root/.flex_gemm

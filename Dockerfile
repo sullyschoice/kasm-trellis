@@ -6,10 +6,13 @@ ARG BASE_TAG=1.19.0-rolling-daily
 # ---- Build stage: compiles the CUDA extensions, so the CUDA toolkit isn't in the final image ----
 FROM nvidia/cuda:12.8.1-devel-ubuntu24.04 AS builder
 COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /usr/local/bin/uv
-COPY ./src/trellis/build /build
+COPY ./src/trellis/build/build_trellis.sh /build/
+RUN bash /build/build_trellis.sh packages
 # GPU generations to compile for, e.g. "8.9" for only the RTX 40 series. Empty means all supported.
 ARG CUDA_ARCHS=
-RUN CUDA_ARCHS="${CUDA_ARCHS}" bash /build/build_trellis.sh
+RUN CUDA_ARCHS="${CUDA_ARCHS}" bash /build/build_trellis.sh extensions
+COPY ./src/trellis/build/check_extensions.py /build/
+RUN bash /build/build_trellis.sh finish
 
 # ---- Kasm image ----
 FROM kasmweb/core-ubuntu-noble:${BASE_TAG}

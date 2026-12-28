@@ -5,6 +5,7 @@
 #   - transformers is pinned to 4.x
 #   - regular Pillow instead of pillow-simd
 # Sources are pinned to commits so a rebuild can't pick up unreviewed changes.
+# Usage: build_trellis.sh packages|extensions|finish (separate steps, so Docker can cache them)
 set -ex
 
 TRELLIS_COMMIT=75fbf0183001ed9876c8dbb35de6b68552ee08bd
@@ -20,8 +21,8 @@ export LIBRARY_PATH=$CUDA_HOME/lib64/stubs
 export MAX_JOBS=${MAX_JOBS:-4}
 export UV_PYTHON_INSTALL_DIR=/opt/python UV_LINK_MODE=copy UV_NO_CACHE=1
 
-apt-get update
-apt-get install -y --no-install-recommends git ca-certificates build-essential libjpeg-dev
+export VIRTUAL_ENV=/opt/trellis/venv
+export PATH=$VIRTUAL_ENV/bin:$PATH
 
 fetch() { # url commit dir
     git init -q "$3"
@@ -30,11 +31,13 @@ fetch() { # url commit dir
     git -C "$3" submodule update -q --init --recursive --depth 1
 }
 
+if [ "$1" = packages ]; then
+apt-get update
+apt-get install -y --no-install-recommends git ca-certificates build-essential libjpeg-dev
+
 mkdir -p /opt/trellis
 fetch https://github.com/microsoft/TRELLIS.2.git $TRELLIS_COMMIT /opt/trellis/TRELLIS.2
 uv venv --python 3.10 --python-preference only-managed /opt/trellis/venv
-export VIRTUAL_ENV=/opt/trellis/venv
-export PATH=$VIRTUAL_ENV/bin:$PATH
 
 uv pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu128
 uv pip install "setuptools<81" wheel ninja \
@@ -43,6 +46,9 @@ uv pip install "setuptools<81" wheel ninja \
     "git+https://github.com/EasternJournalist/utils3d.git@${UTILS3D_COMMIT}"
 uv pip install --no-deps "https://github.com/Dao-AILab/flash-attention/releases/download/v2.8.3/flash_attn-2.8.3+cu12torch2.7cxx11abiTRUE-cp310-cp310-linux_x86_64.whl"
 
+fi
+
+if [ "$1" = extensions ]; then
 mkdir -p /ext && cd /ext
 git clone -q -b v0.4.0 --depth 1 https://github.com/NVlabs/nvdiffrast.git
 fetch https://github.com/JeffreyXiang/nvdiffrec.git $NVDIFFREC_COMMIT nvdiffrec
@@ -55,6 +61,10 @@ for ext in nvdiffrast nvdiffrec CuMesh FlexGEMM o-voxel; do
     uv pip install --no-build-isolation --no-deps ./$ext
 done
 
+fi
+
+if [ "$1" = finish ]; then
+cd /ext
 # Licenses that have to accompany the compiled components
 mkdir -p /opt/trellis/licenses
 cp /opt/trellis/TRELLIS.2/LICENSE /opt/trellis/licenses/TRELLIS.2.txt
@@ -63,14 +73,8 @@ cp nvdiffrec/LICENSE.txt /opt/trellis/licenses/nvdiffrec.txt
 cp CuMesh/LICENSE /opt/trellis/licenses/CuMesh.txt
 cp FlexGEMM/LICENSE /opt/trellis/licenses/FlexGEMM.txt
 
-# Fails the build if anything the app imports is missing or built against another PyTorch.
-# nvdiffrec needs the NVIDIA driver to load, so it can only be checked with a GPU.
-cd /opt/trellis/TRELLIS.2
-python - <<'PY'
-import torch, flash_attn, nvdiffrast.torch, cumesh, flex_gemm, o_voxel, kornia, timm
-from transformers import DINOv3ViTModel
-print("Imports OK with PyTorch", torch.__version__)
-PY
+python /build/check_extensions.py
 
 rm -rf /opt/trellis/TRELLIS.2/.git
 mkdir -p /root/.flex_gemm
+fi

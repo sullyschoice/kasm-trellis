@@ -40,9 +40,13 @@ fetch https://github.com/microsoft/TRELLIS.2.git $TRELLIS_COMMIT /opt/trellis/TR
 uv venv --python 3.10 --python-preference only-managed /opt/trellis/venv
 
 uv pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu128
-uv pip install "setuptools<81" wheel ninja \
-    imageio imageio-ffmpeg tqdm easydict opencv-python-headless trimesh "transformers==4.57.3" \
-    gradio==6.0.1 pandas lpips zstandard kornia timm pillow einops \
+# opencv has to stay on 4.x: the 5.x packages can't read the .exr lighting files the app loads at startup
+uv pip install setuptools==78.1.0 wheel==0.48.0 ninja==1.13.2 numpy==2.2.6 scipy==1.15.3 \
+    imageio==2.38.0 imageio-ffmpeg==0.8.2 tqdm==4.70.2 easydict==1.15 opencv-python-headless==4.12.0.88 \
+    trimesh==5.2.6 transformers==4.57.3 tokenizers==0.22.2 huggingface-hub==0.36.2 safetensors==0.8.0 \
+    gradio==6.0.1 gradio-client==2.0.0 fastapi==0.162.5 starlette==0.52.1 pydantic==2.12.4 \
+    pandas==2.3.3 lpips==0.1.4 zstandard==0.25.0 kornia==0.8.2 timm==1.0.32 pillow==12.3.0 einops==0.8.2 \
+    triton==3.3.1 moderngl==5.13.0 \
     "git+https://github.com/EasternJournalist/utils3d.git@${UTILS3D_COMMIT}"
 uv pip install --no-deps "https://github.com/Dao-AILab/flash-attention/releases/download/v2.8.3/flash_attn-2.8.3+cu12torch2.7cxx11abiTRUE-cp310-cp310-linux_x86_64.whl"
 
@@ -56,7 +60,7 @@ fetch https://github.com/JeffreyXiang/CuMesh.git $CUMESH_COMMIT CuMesh
 fetch https://github.com/JeffreyXiang/FlexGEMM.git $FLEXGEMM_COMMIT FlexGEMM
 cp -r /opt/trellis/TRELLIS.2/o-voxel o-voxel
 # --no-deps: o-voxel would otherwise fetch and compile CuMesh again, unpinned
-uv pip install plyfile
+uv pip install plyfile==1.1.5
 for ext in nvdiffrast nvdiffrec CuMesh FlexGEMM o-voxel; do
     uv pip install --no-build-isolation --no-deps ./$ext
 done

@@ -5,6 +5,7 @@ Load this image into Kasm Workspaces by adding the Sully's Choice Kasm Workspace
 
 ## Requirements
 - An NVIDIA GPU with at least 24 GB of memory (RTX 30 series or newer)
+- At least 4 CPU cores and 24 GB of memory for the workspace, which the registry entry sets by default
 - About 20 GB of space in the user's profile for the models. Use a persistent profile, or they are downloaded again in every session.
 - A free Hugging Face account
 

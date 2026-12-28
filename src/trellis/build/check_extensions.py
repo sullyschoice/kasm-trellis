@@ -6,8 +6,12 @@ Loading the compiled libraries directly still catches missing symbols.
 import glob
 import importlib.machinery
 import importlib.util
+import os
 import sysconfig
 
+os.environ["OPENCV_IO_ENABLE_OPENEXR"] = "1"
+
+import cv2
 import flash_attn  # noqa: F401
 import torch
 from transformers import DINOv3ViTModel  # noqa: F401
@@ -28,3 +32,7 @@ for package in ["_nvdiffrast_c", "cumesh/_C", "cumesh/_cubvh", "flex_gemm/kernel
     else:
         print(package, "OK")
 print("Extensions match PyTorch", torch.__version__)
+
+lighting = glob.glob("/opt/trellis/TRELLIS.2/assets/hdri/*.exr")
+assert lighting and all(cv2.imread(f, cv2.IMREAD_UNCHANGED) is not None for f in lighting), "OpenCV can't read the .exr lighting files"
+print("Lighting files OK:", len(lighting))

@@ -28,6 +28,8 @@ until "$PY" /opt/trellis/hf_access.py check; do
         https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m \
         https://huggingface.co/briaai/RMBG-2.0 \
         https://huggingface.co/settings/tokens > /dev/null 2>&1 &
+    # Chrome opens over the prompt, so keep the prompt in front
+    (for _ in $(seq 20); do sleep 1; wmctrl -F -r "$TITLE" -b add,above; done) > /dev/null 2>&1 &
     TOKEN=$(zenity --entry --hide-text --title "$TITLE" --width 560 --text "TRELLIS.2 uses two models that need your own Hugging Face account:\n\n1. Request access to facebook/dinov3-vitl16-pretrain-lvd1689m\n2. Accept the terms of briaai/RMBG-2.0 (non-commercial use)\n3. Create a token with read access and paste it below\n\nThe pages are open in Chrome. DINOv3 access has to be approved, which can take a while.\nThe token is saved only in your Kasm profile.") || exit 0
     printf '%s' "$TOKEN" | "$PY" /opt/trellis/hf_access.py login
     unset TOKEN
